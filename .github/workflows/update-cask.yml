@@ -1,0 +1,45 @@
+name: Update Red Dokebi Cask
+
+on:
+  repository_dispatch:
+    types: [red-dokebi-release]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update Cask
+        env:
+          VERSION: ${{ github.event.client_payload.version }}
+          SHA_ARM64: ${{ github.event.client_payload.sha_arm64 }}
+          SHA_X64: ${{ github.event.client_payload.sha_x64 }}
+        run: |
+          cat > Casks/red-dokebi.rb <<RUBY
+          cask "red-dokebi" do
+            arch arm: "arm64", intel: "x64"
+
+            version "$VERSION"
+            sha256 arm: "$SHA_ARM64", intel: "$SHA_X64"
+
+            url "https://github.com/allmnet/red-dokebi-releases/releases/download/v#{version}/Red-Dokebi-macOS-#{arch}.zip"
+            name "Red Dokebi"
+            desc "Authorized security testing workbench"
+            homepage "https://red.dokebi.org"
+
+            app "Red Dokebi.app"
+
+            zap trash: [
+              "~/Library/Application Support/Red Dokebi",
+              "~/Library/Caches/org.dokebi.red",
+              "~/Library/Preferences/org.dokebi.red.plist",
+            ]
+          end
+          RUBY
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: update Red Dokebi to ${{ github.event.client_payload.version }}"
+          file_pattern: Casks/red-dokebi.rb
